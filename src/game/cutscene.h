@@ -64,6 +64,7 @@ extern s32 *cEventPointer;
 extern u8 cExternalCutsceneTrigger;
 extern s16 gCurCutscene;
 extern f32 gCutsceneFOV;
+extern f32 gCutsceneApproachFOV;
 extern s16 cSkipCutsceneState;
 extern s16 cSkipCutsceneTimer;
 extern s16 gCutsceneGameState;

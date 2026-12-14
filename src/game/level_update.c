@@ -825,27 +825,22 @@ static void record_stage_return(void) {
 }
 
 /**
- * A warp into the castle from outside (a star's victory exit, a cutscene, a shuffled warp into a hub) that isn't
- * a death or Exit Course uses the last valid return:
- * - A stage return replaces the destination, for warp-node returns like the victory exit only, so cutscene
- *   warps into a hub still land in that hub. The hub return it replaced comes back afterwards.
+ * A star's victory exit (a stage's 0xF0 warp node into the castle) uses the last valid return:
+ * - A stage return replaces the destination. The hub return it replaced comes back afterwards.
  * - A hub return that matches the destination hub arrives at that hub's stage entrance.
- * Warps inside the castle, like the hub doors, keep their own arrival.
+ * Every other warp into the castle keeps its own arrival: deaths, Exit Course, cutscene and story warps, shuffled
+ * warps into a hub, a patch challenge's finish, and warps inside the castle like the hub doors.
  */
 // Returns TRUE when it sent the warp to a stage return.
 static s32 use_last_valid_return_warp(s32 warpFlags) {
-    s32 isDeath = sWarpingThroughWarpNode && sSourceWarpNodeId == WARP_NODE_DEATH;
+    s32 isVictoryExit = sWarpingThroughWarpNode && sSourceWarpNodeId == WARP_NODE_DEFAULT
+        && warpFlags != WARP_FLAG_EXIT_COURSE && gCurrLevelNum != LEVEL_PSS;
 
-    if (sWarpDest.levelNum != LEVEL_CASTLE || gCurrLevelNum == LEVEL_CASTLE
-        || isDeath || warpFlags == WARP_FLAG_EXIT_COURSE) {
+    if (sWarpDest.levelNum != LEVEL_CASTLE || gCurrLevelNum == LEVEL_CASTLE || !isVictoryExit) {
         return FALSE;
     }
 
     if (gLastValidReturnLevel != LEVEL_CASTLE) {
-        if (!sWarpingThroughWarpNode) {
-            return FALSE;
-        }
-
         sWarpDest.levelNum = gLastValidReturnLevel;
         sWarpDest.areaIdx = gLastValidReturnArea;
         sWarpDest.nodeId = gLastValidReturnWarpID;
@@ -865,6 +860,29 @@ static s32 use_last_valid_return_warp(s32 warpFlags) {
         sWarpDest.nodeId = gLastValidReturnWarpID;
     }
     return FALSE;
+}
+
+/**
+ * Arriving in a hub through a shuffled warp: forget any pending stage return, so the next victory exit comes back
+ * to this hub's arrival point instead of the stage that was left earlier.
+ */
+static void set_hub_return_to_warp_dest(void) {
+    gLastValidReturnLevel = LEVEL_CASTLE;
+    gLastValidReturnArea = sWarpDest.areaIdx;
+    gLastValidReturnWarpID = sWarpDest.nodeId;
+    sHasSavedHubReturn = FALSE;
+}
+
+/**
+ * Called whenever a hub area loads. Being back in a hub (after a death, Exit Course, a cutscene or any other way
+ * in) drops any pending stage return, and the return defaults to this hub's spawn. Each stage entrance in the hub
+ * then sets its own return as Mario goes through it; the ones that don't (the workshop doors) come back here.
+ */
+void reset_return_on_hub_arrival(void) {
+    gLastValidReturnLevel = LEVEL_CASTLE;
+    gLastValidReturnArea = gCurrAreaIndex;
+    gLastValidReturnWarpID = WARP_NODE_MAIN_ENTRY;
+    sHasSavedHubReturn = FALSE;
 }
 
 /**
@@ -942,7 +960,7 @@ void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags,
     sWarpDest.levelNum = destLevel;
     sWarpDest.areaIdx = destArea;
     sWarpDest.nodeId = destWarpNode;
-    sWarpDest.arg = warpFlags;
+    sWarpDest.arg = warpFlags & ~WARP_FLAG_NO_SHUFFLE;
     sWarpDest.portalID = portalID;
 
 #ifdef PUPPYPRINT_DEBUG
@@ -959,9 +977,15 @@ void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags,
 
     u16 levelShuffleNum = find_warp_entrance(destLevel, destArea);
     s32 isSubAreaReturn = FALSE;
+    // Whether the warp randomizer picked this destination (a shuffled entrance or a shuffled sub-area's return)
+    s32 shuffledDest = FALSE;
 
+    // Not taking an entrance: staying in this area, the fortune teleporter, Portal Patch travel between the two
+    // portals, or a story warp
     if ((destLevel == gCurrLevelNum && destArea == gCurrentArea->index)
-        || warpFlags == WARP_FLAG_FORTUNE_TELEPORTER) {
+        || warpFlags == WARP_FLAG_FORTUNE_TELEPORTER
+        || portalID != 0
+        || (warpFlags & WARP_FLAG_NO_SHUFFLE)) {
         levelShuffleNum = WARP_ENTRANCE_NONE;
     }
 
@@ -984,6 +1008,7 @@ void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags,
                     sWarpDest.areaIdx = source.area;
                     sWarpDest.nodeId = get_warp_entrance_node(source.level, source.area);
                     set_warp_type_for_dest();
+                    shuffledDest = TRUE;
                 }
                 isSubAreaReturn = TRUE;
             }
@@ -994,6 +1019,7 @@ void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags,
                 sWarpDest.areaIdx = newGoal->area;
                 sWarpDest.nodeId = get_warp_entrance_node(newGoal->level, newGoal->area);
                 set_warp_type_for_dest();
+                shuffledDest = TRUE;
             }
 
         }
@@ -1005,7 +1031,14 @@ void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags,
         }
     }
 
-    s32 usedStageReturn = use_last_valid_return_warp(warpFlags);
+    // The stage return only replaces warps that head to a hub on their own (a star's victory exit). A shuffled
+    // warp that leads into a hub arrives there, and that hub becomes the place to return to.
+    s32 usedStageReturn = FALSE;
+    if (shuffledDest && sWarpDest.levelNum == LEVEL_CASTLE) {
+        set_hub_return_to_warp_dest();
+    } else {
+        usedStageReturn = use_last_valid_return_warp(warpFlags);
+    }
 
     // Returns that land in another level skip star select
     sSkipStarSelect = isSubAreaReturn || usedStageReturn;
@@ -1022,13 +1055,14 @@ void initiate_entrance_warp(u16 entrance) {
     const WarpGoal *goal = gWarpShuffleActive ? &shuffledWarps[entrance] : &vanillaWarpGoals[entrance];
     u8 node = get_warp_entrance_node(goal->level, goal->area);
 
-    initiate_warp(goal->level, goal->area, node, WARP_FLAGS_NONE, 0);
+    // The goal is already shuffled, so it goes there directly (initiate_warp would remap a stage goal again)
+    initiate_warp(goal->level, goal->area, node, WARP_FLAG_NO_SHUFFLE, 0);
 
-    sWarpDest.levelNum = goal->level;
-    sWarpDest.areaIdx = goal->area;
-    sWarpDest.nodeId = node;
-    set_warp_type_for_dest();
-    use_last_valid_return_warp(WARP_FLAGS_NONE);
+    if (goal->level == LEVEL_CASTLE) {
+        set_hub_return_to_warp_dest();
+    } else if (goal->level != gCurrLevelNum) {
+        record_stage_return();
+    }
 }
 
 /**

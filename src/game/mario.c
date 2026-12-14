@@ -12,6 +12,7 @@
 #include "game_init.h"
 #include "interaction.h"
 #include "level_table.h"
+#include "cutscene.h"
 #include "level_update.h"
 #include "main.h"
 #include "mario.h"
@@ -2649,16 +2650,26 @@ s32 get_checkpoint_action(struct MarioState *m) {
 
 s32 warp_to_checkpoint(struct MarioState *m, s32 damage) {
 
+    // A checkpoint from another level or area (left behind by a warp) falls back to this area's 0x0A spawn,
+    // whatever kind of spawn object it is, or failing that to where Mario spawned. It never sends Mario to another
+    // area, since change_area below would skip the warp randomizer (and could be another level's area index).
     if (m->floorCheckpoint.level != gCurrLevelNum
         || m->floorCheckpoint.area != gCurrAreaIndex) {
-            struct Object *startWarp = cur_obj_find_object_with_bparam_2nd_byte(bhvSpinAirborneWarp, 0x0A);
+            struct ObjectWarpNode *spawnNode = area_get_warp_node(0x0A);
+            struct Object *startWarp = spawnNode != NULL ? spawnNode->object : NULL;
+            if (startWarp == NULL) {
+                startWarp = cur_obj_find_object_with_bparam_2nd_byte(bhvSpinAirborneWarp, 0x0A);
+            }
             if (startWarp) {
                 m->floorCheckpoint.pos[0] = startWarp->oPosX;
                 m->floorCheckpoint.pos[1] = startWarp->oPosY;
                 m->floorCheckpoint.pos[2] = startWarp->oPosZ;
-                m->floorCheckpoint.area = gCurrAreaIndex;
-                m->floorCheckpoint.level = gCurrLevelNum;
+            } else {
+                vec3s_to_vec3f(m->floorCheckpoint.pos, gPlayerSpawnInfos[0].startPos);
             }
+            m->floorCheckpoint.area = gCurrAreaIndex;
+            m->floorCheckpoint.level = gCurrLevelNum;
+            m->floorCheckpoint.floor = NULL;
     }
 
     Vec3f displacement;
@@ -2755,6 +2766,12 @@ void init_mario(void) {
 
     #endif
     
+    // A custom FOV from the warp that brought Mario here (like the Far Plane's portal zoom) or a cutscene ends here.
+    // Star select used to be the only thing that cleared it, so warps that skip it (into a sub-area, or a return)
+    // kept the zoom.
+    gCutsceneFOV = -1;
+    gCutsceneApproachFOV = -1;
+
     gMarioState->curPatch = PATCH_NONE;
     gMarioObject->header.gfx.sharedChild = gLoadedGraphNodes[MODEL_MARIO];
     //gMarioState->patchChildObj = NULL;
@@ -2769,6 +2786,7 @@ void init_mario(void) {
 
     if (gCurrLevelNum == LEVEL_CASTLE) {
         gMarioState->lastHubArea = gCurrAreaIndex;
+        reset_return_on_hub_arrival();
     }
 
     gDialogBoxState = 0;

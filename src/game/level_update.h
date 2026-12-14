@@ -63,7 +63,8 @@ enum WarpFlags {
     WARP_FLAG_DOOR_FLIP_MARIO = (1 << 1), // 0x02
     WARP_FLAG_DOOR_IS_WARP    = (1 << 2), // 0x04
     WARP_FLAG_EXIT_COURSE     = (1 << 3), // 0x08
-    WARP_FLAG_FORTUNE_TELEPORTER     = (1 << 4), // 0x08
+    WARP_FLAG_FORTUNE_TELEPORTER     = (1 << 4), // 0x10
+    WARP_FLAG_NO_SHUFFLE      = (1 << 5), // 0x20: story warps that always go to their vanilla destination
 };
 
 enum MarioSpawnType {
@@ -198,7 +199,9 @@ enum WarpNodes {
 
 u16 level_control_timer(s32 timerOp);
 void fade_into_special_warp(u32 arg, u32 color);
+void initiate_warp(s16 destLevel, s16 destArea, s16 destWarpNode, s32 warpFlags, s16 portalID);
 void initiate_entrance_warp(u16 entrance);
+void reset_return_on_hub_arrival(void);
 void load_level_init_text(u32 arg);
 s16 level_trigger_warp(struct MarioState *m, s32 warpOp);
 s16 level_trigger_warp_node(struct MarioState *m, u8 node);

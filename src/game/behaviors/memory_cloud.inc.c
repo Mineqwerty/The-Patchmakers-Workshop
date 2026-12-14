@@ -58,13 +58,13 @@ void bhv_memory_cloud_loop(void) {
             if (o->oTimer == 18) {
                 switch (gCurrAreaIndex) {
                     case 1:
-                        initiate_warp(LEVEL_BITDW, 1, 0x0A, 0);
+                        initiate_warp(LEVEL_BITDW, 1, 0x0A, 0, 0);
                     break;
                     case 2:
-                        initiate_warp(LEVEL_BITFS, 1, 0x0A, 0);
+                        initiate_warp(LEVEL_BITFS, 1, 0x0A, 0, 0);
                     break;
                     case 3:
-                        initiate_warp(LEVEL_BITS, 1, 0x0A, 0);
+                        initiate_warp(LEVEL_BITS, 1, 0x0A, 0, 0);
                     break;
                 }
                 //gInMemoryStage = 1;

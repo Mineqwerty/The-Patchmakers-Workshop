@@ -449,6 +449,15 @@ void shuffle_warp_goals(u16 seed) {
 /**
  * Puts every warp back to its vanilla destination.
  */
+/**
+ * Whether the warp randomizer sends this entrance somewhere other than its vanilla destination.
+ */
+s32 warp_entrance_is_remapped(u16 entrance) {
+    return gWarpShuffleActive
+        && (shuffledWarps[entrance].level != vanillaWarpGoals[entrance].level
+            || shuffledWarps[entrance].area != vanillaWarpGoals[entrance].area);
+}
+
 void reset_warp_goals(void) {
     size_t total_entries = sizeof(vanillaWarpGoals) / sizeof(vanillaWarpGoals[0]);
 

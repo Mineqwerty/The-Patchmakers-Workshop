@@ -41,7 +41,7 @@ void bhv_epilogue_warp_loop(void) {
     else {
         if (o->oTimer == 89) {
             gCutsceneGameState = CUTSCENE_GAME_STATE_START_EPILOGUE;
-            initiate_warp(LEVEL_LLL, 1, 0x0A, 0, 0);
+            initiate_warp(LEVEL_LLL, 1, 0x0A, WARP_FLAG_NO_SHUFFLE, 0);
         }
     }
 }

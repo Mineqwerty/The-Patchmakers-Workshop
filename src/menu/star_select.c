@@ -10,6 +10,7 @@
 #include "game/game_init.h"
 #include "game/ingame_menu.h"
 #include "game/level_update.h"
+#include "game/randomizer.h"
 #include "game/memory.h"
 #include "game/object_helpers.h"
 #include "game/object_list_processor.h"
@@ -800,11 +801,16 @@ s32 lvl_update_obj_and_load_act_button_actions(UNUSED s32 arg, UNUSED s32 unused
                 sLoadedActNum = sInitSelectedActNum;
             }
 
-            if (gCurrLevelNum == LEVEL_SL && sLoadedActNum == 6) {
+            // These skip straight into a sub-area. When the warp randomizer moved that sub-area's entrance, land
+            // in the main area instead, so the sub-area is only reached through its (shuffled) entrance: the
+            // Xodorap warp in Empyrean Abyss, or the Hidden Village Hold Castle's door to the Demonic Solids.
+            if (gCurrLevelNum == LEVEL_SL && sLoadedActNum == 6
+                && !warp_entrance_is_remapped(WARP_ENTRANCE_EA_XODORAP)) {
                 sWarpDest.areaIdx = 5;
             }
 
-            if (gCurrLevelNum == LEVEL_DDD && gIsAttemptingDemonicSolids) {
+            if (gCurrLevelNum == LEVEL_DDD && gIsAttemptingDemonicSolids
+                && !warp_entrance_is_remapped(WARP_ENTRANCE_HVH_DEMONIC_SOLIDS)) {
                 sWarpDest.areaIdx = 5;
             }
 

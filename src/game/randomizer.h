@@ -103,6 +103,7 @@ extern WarpGoal shuffledWarps[WARPS_END];
 extern s32 gWarpShuffleActive;
 extern void shuffle_warp_goals(u16 seed);
 extern void reset_warp_goals(void);
+s32 warp_entrance_is_remapped(u16 entrance);
 extern u16 find_warp_entrance(u8 target_level, u8 target_area);
 extern u8 get_warp_entrance_node(u8 target_level, u8 target_area);
 
