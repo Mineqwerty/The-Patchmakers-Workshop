@@ -805,6 +805,7 @@ void init_controllers(void) {
 u16 test_seed = 296792;
 void init_rando() {
     archipelago_init();
+    
     shuffle_warp_goals(test_seed);
 }
 
@@ -863,6 +864,7 @@ void thread5_game_loop(UNUSED void *arg) {
     puppycam_boot();
 #endif
     init_rando();
+    hackmap_init();
     set_vblank_handler(2, &gGameVblankHandler, &gGameVblankQueue, (OSMesg) 1);
 
     // Point address to the entry point into the level script data.
@@ -906,6 +908,7 @@ void thread5_game_loop(UNUSED void *arg) {
         profiler_collision_reset();
         addr = level_script_execute(addr);
         archipelago_update();
+        hackmap_loop();
         profiler_collision_completed();
 #if !defined(PUPPYPRINT_DEBUG) && defined(VISUAL_DEBUG)
         debug_box_input();

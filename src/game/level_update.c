@@ -452,6 +452,10 @@ void init_mario_after_warp(void) {
             gMarioState->vel[1] = 10.0f;
         }
 
+        u32 should_update_level = sWarpDest.portalID == 0 && (sWarpDest.type == WARP_TYPE_CHANGE_LEVEL || sWarpDest.type == WARP_TYPE_CHANGE_AREA)
+            && !(sWarpDest.arg & WARP_FLAG_FORTUNE_TELEPORTER) && !(sWarpDest.arg & WARP_FLAG_EXIT_COURSE);
+        hackmap_update_mario_level(should_update_level);
+
         if (sWarpDest.type == WARP_TYPE_CHANGE_LEVEL || sWarpDest.type == WARP_TYPE_CHANGE_AREA) {
             //if (gMarioState->equippedPatch == PATCH_HALO) {
                 //gMarioState->patchChildObj = NULL;

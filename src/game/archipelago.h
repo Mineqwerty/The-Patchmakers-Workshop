@@ -56,6 +56,7 @@ enum ArchipelagoBufferWords {
     AP_END,
 };
 
+
 // Values of AP_WARP_RANDOMIZATION, from WarpRandomizer in Options.py. Anything but vanilla means
 // AP_WARP_MAP is filled in.
 enum ArchipelagoWarpRandomization {

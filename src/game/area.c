@@ -178,6 +178,7 @@ void load_obj_warp_nodes(void) {
             warpNode = area_get_warp_node_from_params(obj);
             if (warpNode != NULL) {
                 warpNode->object = obj;
+                hackmap_report_warp(warpNode);
             }
         }
     } while ((children = (struct Object *) children->header.gfx.node.next)

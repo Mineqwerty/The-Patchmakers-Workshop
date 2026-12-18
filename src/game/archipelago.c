@@ -15,10 +15,12 @@
 volatile u32 gArchipelagoBuffer[AP_END] __attribute__((aligned(16)));
 u32 gArchipelagoLastLocationChecked = 0;
 
+
 // The header, with every character shifted up by one. Storing it plainly would put a second
 // copy of "TPW AP BUFFER   " in RAM (this string's own data), and the client gives up when it
 // finds more than one match.
 static const char sHeaderShifted[16] = "UQX!!BQ!CVGGFS!!";
+
 
 // Checks waiting for the client. AP_SEND_LOCATION only holds one at a time and the client
 // only polls it every 0.1s, so anything collected faster than that waits here.
@@ -38,7 +40,9 @@ void archipelago_init(void) {
     for (s32 i = 0; i < 16; i++) {
         header[i] = sHeaderShifted[i] - 1;
     }
+
 }
+
 
 s32 archipelago_found_client(void) {
     return gArchipelagoBuffer[AP_FOUND_CLIENT] != 0;
