@@ -455,7 +455,20 @@ s32 perform_ground_step(struct MarioState *m) {
 
     m->terrainSoundAddend = mario_get_terrain_sound_addend(m);
     vec3f_copy(m->marioObj->header.gfx.pos, m->pos);
-    vec3s_set(m->marioObj->header.gfx.angle, 0, m->faceAngle[1], 0);
+
+    s16 bodyYaw = m->faceAngle[1];
+
+    if (sSelectionFlags & CAM_MODE_COMBAT_ACTIVE) {
+        s16 awayFromCam = gLakituState.yaw + 0x8000;
+        s16 travel = m->faceAngle[1] - awayFromCam;
+
+        if (travel > 0x4000 || travel < -0x4000) {
+            bodyYaw = awayFromCam + (0x8000 - travel);
+        }
+    }
+
+    vec3s_set(m->marioObj->header.gfx.angle, 0, bodyYaw, 0);
+
 
     if (stepResult == GROUND_STEP_HIT_WALL_CONTINUE_QSTEPS) {
         stepResult = GROUND_STEP_HIT_WALL;

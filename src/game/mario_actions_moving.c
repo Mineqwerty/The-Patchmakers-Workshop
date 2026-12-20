@@ -644,6 +644,19 @@ void anim_and_audio_for_walk(struct MarioState *m) {
                         else {
                             //! (Speed Crash) If Mario's speed is more than 2^17.
                             animSpeed = (s32)(intendedSpeed / 4.0f * 0x10000);
+
+                            // Reverse the run whenever the body has been turned
+                            // more than 90 degrees away from the direction of
+                            // travel, so this tracks whatever perform_ground_step()
+                            // did instead of re-deriving it from the camera.
+                            // Outside combat mode the body always matches
+                            // faceAngle[1], so this is zero and nothing changes.
+                            s16 bodyVsTravel = marioObj->header.gfx.angle[1] - m->faceAngle[1];
+
+                            if (bodyVsTravel > 0x4000 || bodyVsTravel < -0x4000) {
+                                animSpeed = -animSpeed;
+                            }
+
                             set_mario_anim_with_accel(m, MARIO_ANIM_RUNNING, animSpeed);
                             play_step_sound(m, 9, 45);
                             targetPitch = tilt_body_running(m);

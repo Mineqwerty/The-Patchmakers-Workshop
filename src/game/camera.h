@@ -89,6 +89,7 @@
 #define CAM_MODE_MARIO_ACTIVE           0x01
 #define CAM_MODE_LAKITU_WAS_ZOOMED_OUT  0x02
 #define CAM_MODE_MARIO_SELECTED         0x04
+#define CAM_MODE_COMBAT_ACTIVE         0x08
 
 #ifdef REONUCAM
 struct ReonucamState {
@@ -113,6 +114,7 @@ enum CameraAngle {
     CAM_ANGLE_NONE,
     CAM_ANGLE_MARIO,
     CAM_ANGLE_LAKITU,
+    CAM_ANGLE_COMBAT
 };
 
 enum CameraModes {

@@ -1212,7 +1212,7 @@ void reonucam_handler(void) {
     }
     if (gPlayer1Controller->buttonPressed & camera_button_input()) {
         if (gReonucamState.rButtonCounter2 <= 5 && sFOVState.fovFunc != CAM_FOV_APP_315) {
-            set_cam_angle(CAM_ANGLE_MARIO); // Enter mario cam if R is pressed 2 times in less than 5 frames
+            set_cam_angle(CAM_ANGLE_COMBAT); // Enter mario cam if R is pressed 2 times in less than 5 frames
             gReonucamState.rButtonCounter2 = 6;
             sCameraDisturbed = 1;
         } else {
@@ -4427,6 +4427,15 @@ s32 set_cam_angle(s32 mode) {
         sCameraSoundFlags |= CAM_SOUND_MARIO_ACTIVE;
     }
 
+    if (mode == CAM_ANGLE_COMBAT && !(sSelectionFlags & CAM_MODE_COMBAT_ACTIVE)) {
+        sSelectionFlags |= CAM_MODE_COMBAT_ACTIVE;
+        if (gCameraMovementFlags & CAM_MOVE_ZOOMED_OUT) {
+            sSelectionFlags |= CAM_MODE_LAKITU_WAS_ZOOMED_OUT;
+            gCameraMovementFlags &= ~CAM_MOVE_ZOOMED_OUT;
+        }
+        sCameraSoundFlags |= CAM_SOUND_MARIO_ACTIVE;
+    }
+
     // Switch back to normal mode
     if (mode == CAM_ANGLE_LAKITU && (sSelectionFlags & CAM_MODE_MARIO_ACTIVE)) {
         sSelectionFlags &= ~CAM_MODE_MARIO_ACTIVE;
@@ -4441,6 +4450,10 @@ s32 set_cam_angle(s32 mode) {
     if (sSelectionFlags & CAM_MODE_MARIO_ACTIVE) {
         curMode = CAM_ANGLE_MARIO;
     }
+    if (sSelectionFlags & CAM_MODE_COMBAT_ACTIVE) {
+        curMode = CAM_ANGLE_COMBAT;
+    }
+
     return curMode;
 }
 

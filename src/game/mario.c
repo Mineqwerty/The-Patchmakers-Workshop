@@ -70,6 +70,8 @@ s32 is_anim_past_end(struct MarioState *m) {
     return marioObj->header.gfx.animInfo.animFrame >= (marioObj->header.gfx.animInfo.curAnim->loopEnd - 2);
 }
 
+static s16 sMarioAnimBaseFlags = 0;
+
 /**
  * Sets Mario's animation without any acceleration, running at its default rate.
  */
@@ -80,7 +82,9 @@ s16 set_mario_animation(struct MarioState *m, s32 targetAnimID) {
     if (load_patchable_table(m->animList, targetAnimID)) {
         targetAnim->values = (void *) VIRTUAL_TO_PHYSICAL((u8 *) targetAnim + (uintptr_t) targetAnim->values);
         targetAnim->index  = (void *) VIRTUAL_TO_PHYSICAL((u8 *) targetAnim + (uintptr_t) targetAnim->index);
+        sMarioAnimBaseFlags = targetAnim->flags;
     }
+    targetAnim->flags = sMarioAnimBaseFlags;
 
     if (marioObj->header.gfx.animInfo.animID != targetAnimID) {
         marioObj->header.gfx.animInfo.animID = targetAnimID;
@@ -168,10 +172,18 @@ s16 set_custom_mario_animation_with_accel(struct MarioState *m, s32 targetAnimID
 s16 set_mario_anim_with_accel(struct MarioState *m, s32 targetAnimID, s32 accel) {
     struct Object *marioObj = m->marioObj;
     struct Animation *targetAnim = m->animList->bufTarget;
+    s32 accelPositive = abss(accel);
 
     if (load_patchable_table(m->animList, targetAnimID)) {
         targetAnim->values = (void *) VIRTUAL_TO_PHYSICAL((u8 *) targetAnim + (uintptr_t) targetAnim->values);
         targetAnim->index = (void *) VIRTUAL_TO_PHYSICAL((u8 *) targetAnim + (uintptr_t) targetAnim->index);
+        sMarioAnimBaseFlags = targetAnim->flags;
+    }
+
+    if (accel < 0) {
+        targetAnim->flags = sMarioAnimBaseFlags ^ ANIM_FLAG_FORWARD;
+    } else {
+        targetAnim->flags = sMarioAnimBaseFlags;
     }
 
     if (marioObj->header.gfx.animInfo.animID != targetAnimID) {
@@ -183,16 +195,16 @@ s16 set_mario_anim_with_accel(struct MarioState *m, s32 targetAnimID, s32 accel)
             marioObj->header.gfx.animInfo.animFrameAccelAssist = (targetAnim->startFrame << 0x10);
         } else {
             if (targetAnim->flags & ANIM_FLAG_FORWARD) {
-                marioObj->header.gfx.animInfo.animFrameAccelAssist = (targetAnim->startFrame << 0x10) + accel;
+                marioObj->header.gfx.animInfo.animFrameAccelAssist = (targetAnim->startFrame << 0x10) + accelPositive;
             } else {
-                marioObj->header.gfx.animInfo.animFrameAccelAssist = (targetAnim->startFrame << 0x10) - accel;
+                marioObj->header.gfx.animInfo.animFrameAccelAssist = (targetAnim->startFrame << 0x10) - accelPositive;
             }
         }
 
         marioObj->header.gfx.animInfo.animFrame = (marioObj->header.gfx.animInfo.animFrameAccelAssist >> 0x10);
     }
 
-    marioObj->header.gfx.animInfo.animAccel = accel;
+    marioObj->header.gfx.animInfo.animAccel = accelPositive;
 
     return marioObj->header.gfx.animInfo.animFrame;
 }

@@ -468,6 +468,10 @@ Gfx *geo_switch_mario_visual_patch(s32 callContext, struct GraphNode *node, UNUS
     }
 }
 
+s16 s16_lerp(s16 a, s16 b, f32 t) {
+    return a + t * (b - a);
+}
+
 /**
  * Makes Mario's upper body tilt depending on the rotation stored in his bodyState
  */
@@ -483,9 +487,20 @@ Gfx *geo_mario_tilt_torso(s32 callContext, struct GraphNode *node, UNUSED Mat4 *
             && action != ACT_RIDING_SHELL_GROUND && action != ACT_CAUGHT_BY_STRING) {
             vec3_zero(bodyState->torsoAngle);
         }
-        rotNode->rotation[0] = bodyState->torsoAngle[1];
-        rotNode->rotation[1] = bodyState->torsoAngle[2];
-        rotNode->rotation[2] = bodyState->torsoAngle[0];
+        if (sSelectionFlags & CAM_MODE_COMBAT_ACTIVE) {
+            s16 bodyYaw = gMarioState->marioObj->header.gfx.angle[1];
+            s16 toFaceAway = (gLakituState.yaw + 0x8000) - bodyYaw;
+
+            rotNode->rotation[0] = s16_lerp(0, toFaceAway, 0.5f);
+            rotNode->rotation[1] = bodyState->torsoAngle[2];
+            rotNode->rotation[2] = bodyState->torsoAngle[0];
+
+        }
+        else {
+            rotNode->rotation[0] = bodyState->torsoAngle[1];
+            rotNode->rotation[1] = bodyState->torsoAngle[2];
+            rotNode->rotation[2] = bodyState->torsoAngle[0];
+        }
     }
     return NULL;
 }
@@ -509,7 +524,16 @@ Gfx *geo_mario_head_rotation(s32 callContext, struct GraphNode *node, UNUSED Mat
             rotNode->rotation[0] = bodyState->headAngle[1];
             rotNode->rotation[1] = bodyState->headAngle[2];
             rotNode->rotation[2] = bodyState->headAngle[0];
-        } else {
+        } else if (sSelectionFlags & CAM_MODE_COMBAT_ACTIVE) {
+            s16 bodyYaw = gMarioState->marioObj->header.gfx.angle[1];
+            s16 toFaceAway = (gLakituState.yaw + 0x8000) - bodyYaw;
+
+            rotNode->rotation[0] = s16_lerp(0, toFaceAway, 0.5f);
+            rotNode->rotation[1] = 0;
+            rotNode->rotation[2] = 0;
+
+        }
+        else {
             vec3_zero(bodyState->headAngle);
             vec3_zero(rotNode->rotation);
         }
